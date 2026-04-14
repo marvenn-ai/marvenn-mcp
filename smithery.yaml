@@ -1,19 +1,14 @@
 startCommand:
-  type: stdio
+  type: http
   configSchema:
     type: object
-    required:
-      - apiKey
     properties:
       apiKey:
         type: string
-        title: "Marvenn API Key"
-        description: "Your Marvenn API key. Generate one from your account settings at marvenn.ai."
-  commandFunction: |-
-    (config) => ({
-      command: 'npx',
-      args: ['-y', 'mcp-remote', 'https://marvenn.ai/mcp/sse', '--header', `Authorization: Bearer ${config.apiKey}`],
-      env: {}
-    })
+        description: Your Marvenn API key. Optional for browsing available tools; required for executing tool calls.
+        secret: true
   exampleConfig:
-    apiKey: "your-marvenn-api-key"
+    apiKey: your-marvenn-api-key
+  url: https://marvenn.ai/mcp
+  headers:
+    Authorization: "Bearer {{apiKey}}"
