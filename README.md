@@ -8,11 +8,9 @@ Connect your AI assistant to Marvenn and let it list campaigns, inspect leads, m
 
 ## Authentication
 
-Every request must include a Marvenn API key in the HTTP `Authorization` header:
-
-```
-Authorization: Bearer <your-marvenn-api-key>
-```
+API key is optional for discovery (`tools/list`, `prompts/list`, `resources/list`).
+API key is required for executing tools (`tools/call`).
+Pass your key as a Bearer token: `Authorization: Bearer <your-marvenn-api-key>`
 
 API keys are scoped. The scope granted to your key determines which tools are available:
 
@@ -30,10 +28,8 @@ Generate or manage your API keys from your account settings at [marvenn.ai](http
 
 | Transport | URL | Status |
 |-----------|-----|--------|
-| SSE (recommended) | `https://marvenn.ai/mcp/sse` | **Working** |
-| HTTP Streamable | `https://marvenn.ai/mcp` | Not available |
-
-All examples below use the SSE transport.
+| Streamable HTTP (recommended) | `https://marvenn.ai/mcp` | **Working** |
+| SSE | `https://marvenn.ai/mcp/sse` | **Working** |
 
 ---
 
