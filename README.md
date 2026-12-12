@@ -1,6 +1,6 @@
 # Marvenn MCP Server
 
-Run [Marvenn](https://marvenn.ai) from your AI assistant. Marvenn Outbound writes and sends personalized cold email to your ideal customers; Marvenn Intro finds warm introduction paths through your network. This hosted MCP server lets Claude, ChatGPT, Cursor and any other MCP client check results, set up campaigns, work replies and approve outreach in plain English.
+Run [Marvenn](https://marvenn.ai) from your AI assistant. Marvenn Outbound writes and sends personalized cold email to your ideal customers; Marvenn Intro finds warm introduction paths through your network; Marvenn Magnet turns your posts into lead magnets and tracks who comments. This hosted MCP server lets Claude, ChatGPT, Cursor and any other MCP client check results, set up campaigns, work replies and approve outreach in plain English.
 
 **Server URL:** `https://marvenn.ai/mcp` (Streamable HTTP)
 
@@ -54,6 +54,7 @@ Tools are filtered to what your account includes. Every tool carries a title and
 | Outbound results | `outbound_list_campaigns`, `outbound_get_stats`, `outbound_list_leads`, `outbound_list_replies`, `outbound_list_threads`, `outbound_get_thread`, `outbound_send_reply` |
 | Outbound account | `outbound_pause_all`, `outbound_resume_all`, `outbound_close_account` |
 | Intro | `intro_list_campaigns`, `intro_get_funnel`, `intro_run_scan`, `intro_list_asks`, `intro_update_campaign`, `intro_set_campaign_status`, `intro_cancel_asks` |
+| Magnet (read only) | `magnet_list_lead_magnets`, `magnet_list_posts`, `magnet_list_captured_leads` |
 | Approvals | `list_pending_actions`, `approve_action`, `reject_action` |
 
 ## Try asking
@@ -62,6 +63,7 @@ Tools are filtered to what your account includes. Every tool carries a title and
 - "Analyze my website and propose three niches to target, then show me sample emails."
 - "Show me today's warm replies and draft answers I can approve."
 - "Find warm intro paths to VP Sales at Series A SaaS companies."
+- "Which of my lead magnet posts brought in the most leads this month?"
 - "Pause all my outbound sending."
 
 ## Support
