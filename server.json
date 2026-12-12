@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "ai.marvenn/marvenn",
   "title": "Marvenn",
-  "description": "AI outbound sales: run cold email campaigns and warm intros, work replies and approve outreach.",
-  "version": "1.1.0",
+  "description": "AI outbound sales: cold email, warm intros and lead magnets, with approval before any send.",
+  "version": "1.2.0",
   "websiteUrl": "https://marvenn.ai/developers",
   "repository": {
     "url": "https://github.com/marvenn-ai/marvenn-mcp",
