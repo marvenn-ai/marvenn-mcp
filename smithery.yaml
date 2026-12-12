@@ -1,14 +1,16 @@
+# Hosted remote server. Clients that support OAuth sign in with Marvenn and
+# need no key; an API key from https://marvenn.ai/connect-agent also works.
 startCommand:
   type: http
+  url: https://marvenn.ai/mcp
   configSchema:
     type: object
     properties:
       apiKey:
         type: string
-        description: Your Marvenn API key. Optional for browsing available tools; required for executing tool calls.
+        description: Optional Marvenn API key (mvn_...). Leave empty to sign in with OAuth.
         secret: true
   exampleConfig:
-    apiKey: your-marvenn-api-key
-  url: https://marvenn.ai/mcp
+    apiKey: mvn_your_key
   headers:
     Authorization: "Bearer {{apiKey}}"
