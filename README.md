@@ -1,215 +1,71 @@
 # Marvenn MCP Server
 
-The **Marvenn MCP Server** exposes the [Marvenn](https://marvenn.ai) AI-powered outreach and CRM platform to any MCP-compatible client (Claude Desktop, Continue, Cursor, etc.).
+Run [Marvenn](https://marvenn.ai) from your AI assistant. Marvenn Outbound writes and sends personalized cold email to your ideal customers; Marvenn Intro finds warm introduction paths through your network. This hosted MCP server lets Claude, ChatGPT, Cursor and any other MCP client check results, set up campaigns, work replies and approve outreach in plain English.
 
-Connect your AI assistant to Marvenn and let it list campaigns, inspect leads, manage pending agent actions, and more — all through natural language.
+**Server URL:** `https://marvenn.ai/mcp` (Streamable HTTP)
 
----
+## Safe by design
 
-## Authentication
+- **Nothing sends on the first call.** Every tool that can email or message a real person returns a preview and a single-use confirm token (valid 10 minutes, tied to the exact content). Your assistant shows you the preview; it only goes out when you confirm.
+- **Pausing is instant.** `outbound_pause_all` and pausing a campaign take effect immediately.
+- **Spend is capped** by the daily budget you set. You pay only for emails already sent.
+- **No tracking pixels, no links in first emails.** Opens are never tracked for cold email; links go in replies only.
+- **Read-only keys** for agents that only need reports.
 
-API key is optional for discovery (`tools/list`, `prompts/list`, `resources/list`).
-API key is required for executing tools (`tools/call`).
-Pass your key as a Bearer token: `Authorization: Bearer <your-marvenn-api-key>`
+## Connect
 
-API keys are scoped. The scope granted to your key determines which tools are available:
+### Claude (claude.ai, Desktop, Cowork)
+Settings → Connectors → Add custom connector → URL `https://marvenn.ai/mcp` → Connect → **Sign in with Marvenn**.
 
-| Scope | Description |
-|-------|-------------|
-| `read` | Read-only access to campaigns, leads, actions, and agents |
-| `write` | Everything in `read`, plus creating campaigns and approving/rejecting actions |
-| `admin` | Everything in `write`, plus user management and credit operations (also requires your Marvenn account role to be `admin` or `super_admin`) |
+### Claude Code
+```bash
+claude mcp add --transport http marvenn https://marvenn.ai/mcp
+```
+Then run `/mcp` and sign in.
 
-Generate or manage your API keys from your account settings at [marvenn.ai](https://marvenn.ai).
+### ChatGPT and other OAuth clients
+Add a remote MCP server with URL `https://marvenn.ai/mcp` and choose Sign in with Marvenn. The server supports OAuth 2.1 with PKCE (S256), dynamic client registration and RFC 9207 `iss`.
 
----
-
-## Transport
-
-| Transport | URL | Status |
-|-----------|-----|--------|
-| Streamable HTTP (recommended) | `https://marvenn.ai/mcp` | **Working** |
-| SSE | `https://marvenn.ai/mcp/sse` | **Working** |
-
----
-
-## Quick Start
-
-### Claude Desktop
-
-Add the following to your `claude_desktop_config.json` (`~/Library/Application Support/Claude/claude_desktop_config.json` on macOS):
-
+### Clients without OAuth (Cursor, scripts)
+Create a key at [marvenn.ai/connect-agent](https://marvenn.ai/connect-agent) and send it as a header:
 ```json
 {
   "mcpServers": {
     "marvenn": {
-      "command": "npx",
-      "args": [
-        "-y",
-        "mcp-remote",
-        "https://marvenn.ai/mcp/sse",
-        "--header",
-        "Authorization: Bearer <your-marvenn-api-key>"
-      ]
+      "url": "https://marvenn.ai/mcp",
+      "headers": { "Authorization": "Bearer mvn_your_key" }
     }
   }
 }
 ```
 
-Restart Claude Desktop. You should see the Marvenn tools available in the tools panel.
-
-### curl
-
-Open the SSE stream in one terminal:
-
-```bash
-curl -N \
-  -H "Authorization: Bearer <your-marvenn-api-key>" \
-  https://marvenn.ai/mcp/sse
-```
-
-The server responds with an `endpoint` event that provides a session-specific message URL, for example:
-
-```
-event: endpoint
-data: https://marvenn.ai/mcp/sse/message?sessionId=mcp_1234567890_abc12345
-```
-
-Send a JSON-RPC message to that endpoint in a second terminal:
-
-```bash
-curl -X POST \
-  -H "Content-Type: application/json" \
-  -H "Authorization: Bearer <your-marvenn-api-key>" \
-  -d '{"jsonrpc":"2.0","method":"tools/list","id":1}' \
-  "https://marvenn.ai/mcp/sse/message?sessionId=mcp_1234567890_abc12345"
-```
-
-The result is delivered back over the open SSE stream.
-
----
+### REST
+Every tool is also available over REST: `GET https://marvenn.ai/api/v1/tools`, `POST https://marvenn.ai/api/v1/tools/{name}`. Full guide: [marvenn.ai/api/v1/docs](https://marvenn.ai/api/v1/docs).
 
 ## Tools
 
-### `list_campaigns` — Read scope
+Tools are filtered to what your account includes. Every tool carries a title and `readOnlyHint`, `destructiveHint`, `idempotentHint` and `openWorldHint` annotations.
 
-List all campaigns for the authenticated user. Returns campaign name, status, creation date, and basic stats.
+| Area | Tools |
+|---|---|
+| Account | `whoami`, `account_get_status`, `account_get_developer_docs`, `account_list_api_keys`, `account_create_api_key`, `account_revoke_api_key` |
+| Outbound setup | `outbound_set_website`, `outbound_propose_niches`, `outbound_create_niches`, `outbound_set_business_address`, `outbound_get_card_setup_link`, `outbound_set_daily_budget` |
+| Outbound campaigns | `outbound_create_campaign`, `outbound_get_campaign`, `outbound_update_campaign`, `outbound_set_icp`, `outbound_estimate_leads`, `outbound_set_booking_link`, `outbound_set_auto_reply`, `outbound_set_campaign_status` |
+| Outbound results | `outbound_list_campaigns`, `outbound_get_stats`, `outbound_list_leads`, `outbound_list_replies`, `outbound_list_threads`, `outbound_get_thread`, `outbound_send_reply` |
+| Outbound account | `outbound_pause_all`, `outbound_resume_all`, `outbound_close_account` |
+| Intro | `intro_list_campaigns`, `intro_get_funnel`, `intro_run_scan`, `intro_list_asks`, `intro_update_campaign`, `intro_set_campaign_status`, `intro_cancel_asks` |
+| Approvals | `list_pending_actions`, `approve_action`, `reject_action` |
 
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `status` | string | No | Filter by status: `active`, `paused`, `completed`, `draft` |
-| `limit` | number | No | Max results to return (default `20`, max `100`) |
+## Try asking
 
----
+- "How did my Marvenn campaigns do this week? Who replied?"
+- "Analyze my website and propose three niches to target, then show me sample emails."
+- "Show me today's warm replies and draft answers I can approve."
+- "Find warm intro paths to VP Sales at Series A SaaS companies."
+- "Pause all my outbound sending."
 
-### `get_campaign_stats` — Read scope
+## Support
 
-Get detailed analytics and performance stats for a specific campaign.
-
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `campaign_id` | number | **Yes** | Numeric ID of the campaign |
-
----
-
-### `create_campaign` — Write scope
-
-Create a new outreach campaign.
-
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `name` | string | **Yes** | Campaign name (max 200 characters) |
-| `type` | string | **Yes** | Campaign type: `email`, `phone`, `social`, `multi_channel` |
-| `targetAudience` | string | No | Description of the target audience |
-| `objective` | string | No | Campaign objective or goal |
-
----
-
-### `list_leads` — Read scope
-
-List leads in the CRM with optional filtering and pagination.
-
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `status` | string | No | Filter by lead status: `new`, `contacted`, `qualified`, `converted`, `lost` |
-| `search` | string | No | Search term matched against name, email, or company |
-| `limit` | number | No | Max results per page (default `20`, max `100`) |
-| `page` | number | No | Page number, 1-indexed (default `1`) |
-
----
-
-### `list_pending_actions` — Read scope
-
-List all pending actions awaiting your approval.
-
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `limit` | number | No | Max results to return (default `20`) |
-
----
-
-### `approve_action` — Write scope
-
-Approve or reject a pending action that requires human authorization.
-
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `action_id` | number | **Yes** | Numeric ID of the pending action |
-| `decision` | string | **Yes** | `approve` or `reject` |
-| `notes` | string | No | Optional notes or reason for the decision |
-
----
-
-### `list_agents` — Read scope
-
-List all AI agents for the authenticated user.
-
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `limit` | number | No | Max results to return (default `20`) |
-
----
-
-### `list_users` — Admin scope
-
-List all users on the platform. Requires `admin` scope **and** an admin account role.
-
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `limit` | number | No | Max results to return (default `50`, max `500`) |
-| `subscriptionTier` | string | No | Filter by tier: `free`, `startup`, `team` |
-
----
-
-### `manage_credits` — Admin scope
-
-View or adjust the credit balance for any user. Requires `admin` scope **and** an admin account role.
-
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `target_user_id` | string | **Yes** | ID of the user whose credits to manage |
-| `action` | string | **Yes** | `get`, `add`, or `subtract` |
-| `amount` | number | Required for `add`/`subtract` | Number of credits to add or subtract |
-| `reason` | string | Required for `add`/`subtract` | Reason for the adjustment |
-
----
-
-## Error Handling
-
-All errors are returned as JSON-RPC error objects with the following codes:
-
-| Code | Meaning |
-|------|---------|
-| `-32600` | Invalid JSON-RPC request |
-| `-32601` | Method or tool not found |
-| `-32602` | Invalid arguments |
-| `-32603` | Internal server error |
-
-Scope errors (e.g. calling `create_campaign` with a `read`-only key) are returned as a tool result with an `error` field in the response body, not as a JSON-RPC protocol error.
-
----
-
-## Links
-
-- Website: [https://marvenn.ai](https://marvenn.ai)
-- MCP Protocol: [https://modelcontextprotocol.io](https://modelcontextprotocol.io)
+- Docs: [marvenn.ai/developers](https://marvenn.ai/developers)
+- Privacy: [marvenn.ai/privacy-policy](https://marvenn.ai/privacy-policy) · Terms: [marvenn.ai/terms-of-service](https://marvenn.ai/terms-of-service)
+- Email: support@marvenn.ai
